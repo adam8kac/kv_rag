@@ -1,0 +1,13 @@
+[client]
+toolbarMode = "minimal"
+
+[server]
+# Same limit as the API (MAX_UPLOAD_BYTES in api/server.py)
+maxUploadSize = 10
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#D6051C"

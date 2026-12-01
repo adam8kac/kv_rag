@@ -1,0 +1,12 @@
+# The rag-api build context is the repo root (it needs pdfs/). Ignore everything and
+# allow only what the image uses, so .env, .git and local files can never end up in it.
+*
+!api/
+!pdfs/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*
+api/*.md
+api/Dockerfile

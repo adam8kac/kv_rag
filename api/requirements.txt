@@ -1,0 +1,10 @@
+ollama
+psycopg[binary]
+psycopg-pool
+pgvector
+pypdf
+python-dotenv
+python-docx
+fastapi
+uvicorn
+python-multipart

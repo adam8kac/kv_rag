@@ -1,0 +1,103 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: 'no'
+    container_name: postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=ragdb
+    ports:
+      - 5432:5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - rag-net
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d ragdb']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: 'no'
+    ports:
+      - 11435:11434 # host port 11435: a native Ollama on the host already uses 11434
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=6000
+      - OLLAMA_KEEP_ALIVE=-1 # keep models loaded, no cold start per request
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - rag-net
+    entrypoint: [
+        '/bin/sh',
+        '-c',
+        'rm -f /tmp/ready;
+        ollama serve & sleep 5;
+        echo ======PULLING GENERATIVE MODEL======;
+        ollama pull qwen3:1.7b;
+        echo ======PULLING EMBEDDING MODEL======;
+        ollama pull qwen3-embedding:0.6b;
+        touch /tmp/ready;
+        wait',
+      ]
+    # Healthy once the pulls above are done, so rag-api doesn't ingest before the models exist.
+    # Many retries: the first pull on a new machine can take a while.
+    healthcheck:
+      test: ['CMD-SHELL', 'test -f /tmp/ready']
+      interval: 5s
+      timeout: 3s
+      retries: 720
+
+  rag-api:
+    build:
+      context: . # the repo root, because the image also contains pdfs/
+      dockerfile: api/Dockerfile
+    image: rag-api:latest
+    container_name: rag-api
+    # ./pdfs belongs to your host user; run as that user so uploads can be written.
+    user: '${RAG_UID:-1000}:${RAG_GID:-1000}'
+    restart: 'no'
+    ports:
+      - 8000:8000
+    volumes:
+      - ./pdfs:/app/pdfs
+    networks:
+      - rag-net
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=db
+      - OLLAMA_URL=http://ollama:11434
+    # Start (and ingest) only when the database accepts connections and the models are pulled.
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+
+  rag-ui:
+    build: ./ui
+    image: rag-ui:latest
+    container_name: rag-ui
+    restart: 'no'
+    ports:
+      - 8501:8501
+    networks:
+      - rag-net
+    environment:
+      - API_URL=http://rag-api:8000 # the service name on rag-net
+    depends_on:
+      - rag-api
+
+networks:
+  rag-net:
+    name: rag-net
+    driver: bridge
+
+volumes:
+  pgdata:
+  ollama_data:

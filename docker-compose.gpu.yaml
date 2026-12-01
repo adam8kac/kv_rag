@@ -1,0 +1,10 @@
+# Optional GPU override for machines with an NVIDIA GPU.
+# Requires nvidia-container-toolkit on the host. Test with:
+#   docker run --rm --gpus all ubuntu nvidia-smi
+#
+# Enable it per machine by adding this line to .env:
+#   COMPOSE_FILE=docker-compose.yaml:docker-compose.gpu.yaml
+# Without it, `docker compose up -d` runs Ollama on the CPU.
+services:
+  ollama:
+    gpus: all
