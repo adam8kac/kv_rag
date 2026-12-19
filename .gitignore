@@ -45,7 +45,3 @@ logs/
 .idea/
 *.swp
 
-# Documents uploaded through the UI land in pdfs/ next to the originals.
-# The 100 originals stay tracked (ignore rules don't apply to tracked files);
-# to add a new original on purpose: git add -f pdfs/<file>
-pdfs/*
